@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Club Pro</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding-top: 40px; }
+        .container { background: #1e1e1e; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; max-width: 450px; width: 90%; }
+        h1 { color: #ff4757; margin-bottom: 0.5rem; letter-spacing: 1px; }
+        .button-group { display: flex; gap: 12px; flex-direction: column; margin-top: 20px; }
+        button { padding: 15px; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold; transition: all 0.2s; }
+        .btn-silly { background: #ffa502; color: #fff; }
+        .btn-serious { background: #3742fa; color: #fff; }
+        .btn-copy { background: #2ed573; color: #fff; margin-top: 15px; width: 100%; display: none; }
+        button:hover { transform: scale(1.02); opacity: 0.9; }
+        button:active { transform: scale(0.98); }
+        
+        #result { margin-top: 2rem; padding: 1.5rem; border: 2px solid #ff4757; border-radius: 10px; display: none; background: #2f3542; animation: pop 0.3s ease-out; }
+        .movie-title { font-size: 1.8rem; display: block; margin: 10px 0; color: #ffffff; }
+        
+        .history-section { margin-top: 30px; text-align: left; border-top: 1px solid #333; padding-top: 20px; }
+        .history-section h3 { font-size: 0.8rem; color: #a4b0be; text-transform: uppercase; letter-spacing: 1px; }
+        #history-list { list-style: none; padding: 0; font-size: 0.85rem; color: #ced6e0; max-height: 150px; overflow-y: auto; }
+        .history-item { padding: 8px 0; border-bottom: 1px solid #2f3542; display: flex; justify-content: space-between; }
+        .clear-btn { background: none; border: 1px solid #57606f; color: #57606f; font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; margin-top: 15px; }
+        .clear-btn:hover { color: #ff4757; border-color: #ff4757; }
+
+        @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎬 Movie Club</h1>
+    <p style="color: #a4b0be; margin-bottom: 25px;">Will it be Silly or Serious this week?</p>
+    
+    <div class="button-group">
+        <button class="btn-silly" onclick="drawMovie('silly')">Wildcard Silly Movie 🃏</button>
+        <button class="btn-serious" onclick="drawMovie('serious')">Awesome Serious Movie 🎭</button>
+    </div>
+
+    <div id="result">
+        <div id="genre-label" style="font-size: 0.7rem; letter-spacing: 2px; font-weight: bold;"></div>
+        <strong class="movie-title" id="movie-name"></strong>
+        <button id="copy-btn" class="btn-copy" onclick="copyToClipboard()">Copy for WhatsApp 📱</button>
+        <div id="copy-status" style="font-size: 0.7rem; color: #7bed9f; margin-top: 8px; display: none;">Copied to clipboard!</div>
+    </div>
+
+    <div class="history-section">
+        <h3>Watched History</h3>
+        <ul id="history-list"></ul>
+        <button class="clear-btn" onclick="clearHistory()">Clear All History</button>
+    </div>
+</div>
+
+<script>
+    const movies = {
+        silly: ["Hunt for the Wilderpeople", "Boy", "The Birdcage", "Bullet Train", "Kingsman", "They Cloned Tyrone", "Snowpiercer", "Three Thousand Years of Longing", "About Time", "The Prestige", "Titanic", "The King of Kong", "Spellbound (2002)"],
+        serious: ["The Fall", "In the Mood for Love", "Memories of a Murder", "Watermelon Woman", "Safe", "Call me by Your Name", "Run Lola Run", "The Cook, the Thief, His Wife & Her Lover", "Tár", "Fences", "Eternal Sunshine of the Spotless Mind", "Anna Karenina", "We Have Always Lived in the Castle", "Grey Gardens", "The Lighthouse", "Hedwig and the Angry Inch", "The Skin I Live In", "Grizzly Man", "Lantana", "Jindabyne", "Beautiful Kate"]
+    };
+
+    let history = JSON.parse(localStorage.getItem('movieHistory')) || [];
+    let currentSelection = "";
+    let currentVibe = "";
+
+    updateHistoryUI();
+
+    function drawMovie(vibe) {
+        const list = movies[vibe];
+        const available = list.filter(m => !history.some(h => h.name === m));
+        
+        if (available.length === 0) {
+            alert("Wow! You've watched every movie in the " + vibe + " list!");
+            return;
+        }
+
+        currentSelection = available[Math.floor(Math.random() * available.length)];
+        currentVibe = vibe.toUpperCase();
+        
+        // Update UI
+        document.getElementById('genre-label').innerText = "SELECTED " + currentVibe;
+        document.getElementById('genre-label').style.color = vibe === 'silly' ? '#ffa502' : '#3742fa';
+        document.getElementById('movie-name').innerText = currentSelection;
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('copy-btn').style.display = 'block';
+        document.getElementById('copy-status').style.display = 'none';
+
+        // Add to history
+        const timestamp = new Date().toLocaleDateString();
+        history.unshift({ name: currentSelection, type: vibe, date: timestamp });
+        localStorage.setItem('movieHistory', JSON.stringify(history));
+        
+        updateHistoryUI();
+    }
+
+    function copyToClipboard() {
+        const text = `🍿 *Movie Club Selection* 🍿\n\nThis week's vibe: *${currentVibe}*\nWe are watching: *${currentSelection}*\n\nCheck your streaming services (JustWatch) to find where it's playing! It's being added to the Letterboxd list now. \n\nStay tuned for my video explaining why I chose this one! 🎬📽️`;
+        
+        navigator.clipboard.writeText(text).then(() => {
+            const status = document.getElementById('copy-status');
+            status.style.display = 'block';
+            setTimeout(() => { status.style.display = 'none'; }, 3000);
+        });
+    }
+
+    function updateHistoryUI() {
+        const listEl = document.getElementById('history-list');
+        listEl.innerHTML = history.length === 0 ? '<li style="color:#57606f; font-style:italic;">No movies watched yet</li>' : history.map(item => `
+            <li class="history-item">
+                <span><strong>${item.name}</strong></span>
+                <span style="color: #57606f;">${item.date}</span>
+            </li>
+        `).join('');
+    }
+
+    function clearHistory() {
+        if(confirm("Reset everything? This cannot be undone.")) {
+            history = [];
+            localStorage.removeItem('movieHistory');
+            updateHistoryUI();
+            document.getElementById('result').style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
